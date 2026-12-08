@@ -2,9 +2,10 @@
 # Bump dev-util/claude-code to the current upstream *stable* version.
 #
 # Only stable-keyworded ebuilds (KEYWORDS without ~) are managed;
-# ~arch ebuilds are hand-picked snapshots and left alone. The previous
-# stable ebuild is kept so machines can roll back easily; older ones
-# are pruned (two stable versions in the tree at any time).
+# ~arch ebuilds are hand-picked snapshots; they are left alone until
+# stable catches up with them, then pruned. The previous stable ebuild
+# is kept so machines can roll back easily; older ones are pruned (two
+# stable versions in the tree at any time).
 #
 # Usage: scripts/bump-claude-code.sh [--manifest-only]
 #   --manifest-only  skip the version check/rename, just regenerate Manifest
@@ -34,6 +35,14 @@ if [ "${1:-}" != "--manifest-only" ]; then
 	# Keep $cur for easy rollback; prune older stable ebuilds.
 	grep -L 'KEYWORDS="~' "$pkgdir"/claude-code-*.ebuild | sort -V | head -n -1 \
 		| xargs -r git -C "$overlay" rm -q
+	# ~arch ebuilds at or below the new stable can never be selected again.
+	grep -l 'KEYWORDS="~' "$pkgdir"/claude-code-*.ebuild | while read -r eb; do
+		v=$(basename "$eb" .ebuild)
+		v=${v#claude-code-}
+		if [ "$(printf '%s\n' "$v" "$new" | sort -V | tail -n1)" = "$new" ]; then
+			git -C "$overlay" rm -q "$eb"
+		fi
+	done
 	cp "$stable_ebuild" "$pkgdir/claude-code-$new.ebuild"
 	git -C "$overlay" add "$pkgdir/claude-code-$new.ebuild"
 	stable_ebuild="$pkgdir/claude-code-$new.ebuild"
