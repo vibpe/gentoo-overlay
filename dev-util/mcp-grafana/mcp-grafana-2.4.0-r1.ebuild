@@ -15,10 +15,12 @@ LICENSE+=" BSD BSD-2 ISC MIT MPL-2.0"
 SLOT="0"
 KEYWORDS="~amd64"
 
-BDEPEND=">=dev-lang/go-1.26.5"
+BDEPEND=">=dev-lang/go-1.26.11"
 
 src_compile() {
-	ego build -o ${PN} ./cmd/${PN}
+	# Without this the binary reports its version as "(devel)".
+	ego build -ldflags "-X github.com/grafana/mcp-grafana/v2.version=${PV}" \
+		-o ${PN} ./cmd/${PN}
 }
 
 src_install() {
